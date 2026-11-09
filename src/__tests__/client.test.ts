@@ -86,6 +86,28 @@ describe('token request (OAuth2 password grant)', () => {
     expect(tokenCalls()).toHaveLength(2);
   });
 
+  it.each([
+    [3600, 3540 - 1, 1],
+    [3600, 3540 + 1, 2],
+    [30, 15 - 1, 1],
+    [30, 15 + 1, 2],
+  ])('a token with expires_in=%is is reused at %is and re-granted after (grants: %i)', async (expiresIn, elapsedS, grants) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { tokenCalls } = mockSmileBack(
+        [(call) => (isTokenCall(call) ? tokenResponse(FAKE_ACCESS_TOKEN, expiresIn) : undefined), always(() => jsonResponse([]))],
+        { token: false },
+      );
+      const ts = getDefaultToolset();
+      await ts.dispatch(CAMPAIGNS, {});
+      vi.setSystemTime(Date.now() + elapsedS * 1000);
+      await ts.dispatch(CAMPAIGNS, {});
+      expect(tokenCalls()).toHaveLength(grants);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('concurrent first calls for one credential share a single grant', async () => {
     const { tokenCalls } = mockSmileBack([always(() => jsonResponse([]))]);
     const ts = getDefaultToolset();
@@ -212,7 +234,8 @@ describe('credential validation', () => {
     ['SMILEBACK_CLIENT_ID', 'id with space', /Client ID/],
     ['SMILEBACK_CLIENT_SECRET', 'sec\r\nX-Injected: 1', /Client Secret/],
     ['SMILEBACK_USERNAME', 'user name@example.com', /username/],
-    ['SMILEBACK_PASSWORD', 'pa\u0000ss', /password/],
+    // process.env cannot hold NUL, so a tab stands in for control characters here.
+    ['SMILEBACK_PASSWORD', 'pa\tss-word', /password/],
   ])('%s=%j is refused without calling upstream and never echoed', async (name, value, field) => {
     setEnvCredentials({ [name]: value });
     const { calls } = mockSmileBack([always(() => jsonResponse([]))]);

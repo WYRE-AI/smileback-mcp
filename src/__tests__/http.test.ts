@@ -229,7 +229,7 @@ describe('HTTP transport', () => {
       Object.assign(process.env, ENV_CREDS);
       const upstream = stubSmileBackOnly();
       const port = await listen();
-      const headers = { ...GATEWAY_HEADERS, 'x-gateway-s2s': mint(FAKE_S2S_SECRET) };
+      const headers: Record<string, string> = { ...GATEWAY_HEADERS, 'x-gateway-s2s': mint(FAKE_S2S_SECRET) };
       delete headers[missing];
       const res = await post(port, callCampaigns, headers);
       expect(res.status).toBe(401);

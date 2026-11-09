@@ -1,0 +1,17 @@
+name: an unknown region returns is_error in stdio without calling out
+server:
+  command: node
+  args: [dist/index.js]
+  env:
+    SMILEBACK_CLIENT_ID: eval-client-id
+    SMILEBACK_CLIENT_SECRET: eval-client-secret-not-real-0000
+    SMILEBACK_USERNAME: eval@example.com
+    SMILEBACK_PASSWORD: eval-password-not-real-0000
+    SMILEBACK_REGION: https://evil.example.net
+assert:
+  tool: smileback_reviews_list
+  args: {}
+  expect:
+    is_error: true
+    contains: ["region must be"]
+timeout: 30s

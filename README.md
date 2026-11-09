@@ -27,7 +27,7 @@ These are all 12 paths in SmileBack's official spec (`https://app.smileback.io/a
 
 **Pagination.** Reviews and NPS responses use SmileBack's `limit`/`offset` and return `{count, next, previous, results}` unchanged. The server never pages automatically. SmileBack documents no maximum page size and asks integrators to keep bandwidth low, so `limit` defaults to 50 and is capped at 100. The other lists are not paginated by SmileBack; use `created_since`/`modified_since` where available to keep them small.
 
-**Large responses.** When a list is larger than `SMILEBACK_MAX_RESPONSE_CHARS`, items are dropped from the end of `results` until it fits; `count`, `next`, and `previous` are kept, and the response adds `truncated: true`, `returned_items`, `total_items_in_page`, and a `truncation_hint`. An unpaginated list that does not fit is returned as `{results, truncated, ...}`.
+**Large responses.** When a list is larger than `SMILEBACK_MAX_RESPONSE_CHARS`, items are dropped from the end of `results` until it fits; `count`, `next`, and `previous` are kept, and the response adds `truncated: true`, `returned_items`, `total_items_in_page`, and a `truncation_hint`. An unpaginated list that does not fit is returned as `{results, truncated, ...}`. If the first item alone is larger than the cap, `results` is empty and `first_item_truncated` holds the start of that item's JSON, cut as text.
 
 **Parameters.** `modified_since`/`created_since` must be ISO 8601 dates or date-times. NPS score filters are integers 0-10. `include_unrated` is sent only when `true`. Path IDs are validated and percent-encoded. SmileBack documents no array parameters.
 

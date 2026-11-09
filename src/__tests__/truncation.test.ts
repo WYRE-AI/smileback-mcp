@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderSafe } from '../redact.js';
 import { getDefaultToolset } from '../tools/index.js';
-import { always, clearEnvCredentials, FAKE_PASSWORD, jsonResponse, mockSmileBack, setEnvCredentials, textOf, US_ORIGIN } from './helpers.js';
+import {
+  always,
+  clearEnvCredentials,
+  FAKE_PASSWORD,
+  JWT_SHAPED_TOKEN,
+  jsonResponse,
+  mockSmileBack,
+  setEnvCredentials,
+  textOf,
+  US_ORIGIN,
+} from './helpers.js';
 
 const CAP = 2_000;
 
@@ -52,6 +62,20 @@ describe('truncation keeps pagination intact', () => {
     const out = renderSafe(body, CAP, [FAKE_PASSWORD]);
     expect(out).not.toContain(FAKE_PASSWORD);
     expect(JSON.parse(out)).toMatchObject({ count: 100, truncated: true });
+  });
+
+  it('cuts a single oversized item as marked text instead of returning an empty page, keeping the cursors', () => {
+    const next = `${US_ORIGIN}/api/v3/reviews/?limit=2&offset=2`;
+    const huge = { id: 1, comment: `${FAKE_PASSWORD} ${JWT_SHAPED_TOKEN} ${'x'.repeat(CAP * 2)}` };
+    const out = renderSafe({ count: 40, next, previous: null, results: [huge, review(2)] }, CAP, [FAKE_PASSWORD]);
+    expect(out.length).toBeLessThanOrEqual(CAP);
+    const parsed = JSON.parse(out);
+    expect(parsed).toMatchObject({ count: 40, next, previous: null, truncated: true, returned_items: 0, total_items_in_page: 2, results: [] });
+    expect(parsed.first_item_truncated).toMatch(/^\{"id":1,"comment":"\[REDACTED\] \[REDACTED\] x+$/);
+    expect(parsed.truncation_hint).toMatch(/first item alone/);
+    expect(parsed.truncation_hint).not.toMatch(/at most 1\b/);
+    expect(out).not.toContain(FAKE_PASSWORD);
+    expect(out).not.toContain(JWT_SHAPED_TOKEN);
   });
 
   it('string-truncates responses with no results array', () => {

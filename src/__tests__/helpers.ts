@@ -18,6 +18,10 @@ export const FAKE_ENV_PASSWORD = 'sb-env-password-must-not-be-used';
 
 export const FAKE_S2S_SECRET = 'test-s2s-7Hq2Lw9Zr4Kx8Mv3Nb6Pc1Td5Fg0Yj';
 
+/** A fake JWT-shaped value, assembled at runtime so no token-like literal sits in the repo. */
+export const JWT_SEGMENTS = ['eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiJmYWtlLW5vdC1yZWFsIn0', 'c2lnbmF0dXJlLW5vdC1yZWFs'] as const;
+export const JWT_SHAPED_TOKEN = JWT_SEGMENTS.join('.');
+
 export const US_ORIGIN = 'https://app.smileback.io';
 export const EU_ORIGIN = 'https://app.smileback.eu';
 

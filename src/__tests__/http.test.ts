@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCredentials } from '../client.js';
 import { isGatewayMode, resetGatewayLock } from '../config.js';
@@ -80,6 +80,19 @@ function post(port: number, body: string, headers: Record<string, string> = {}, 
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
     body,
+  });
+}
+
+/** Sends a raw HTTP request (fetch cannot send a malformed request target) and resolves with whatever the server answers. */
+function rawRequest(port: number, request: string): Promise<string> {
+  return new Promise((resolve) => {
+    let data = '';
+    const socket = connect(port, '127.0.0.1', () => socket.write(request));
+    socket.setEncoding('utf8');
+    socket.setTimeout(2_000, () => socket.destroy());
+    socket.on('data', (chunk: string) => (data += chunk));
+    socket.on('close', () => resolve(data));
+    socket.on('error', () => undefined);
   });
 }
 
@@ -187,6 +200,12 @@ describe('HTTP transport', () => {
     const body = await res.text();
     expect(JSON.parse(body)).toMatchObject({ status: 'ok', mode: 'gateway' });
     expect(body).not.toMatch(/smileback-client|password/i);
+  });
+
+  it.each(['//h:99999/', 'http://h:99999/mcp'])('answers 400 to the unparseable request target %j and keeps serving', async (target) => {
+    const port = await listen();
+    expect(await rawRequest(port, `GET ${target} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`)).toMatch(/^HTTP\/1\.1 400 /);
+    expect((await realFetch(`http://127.0.0.1:${port}/health`)).status).toBe(200);
   });
 
   it('rejects /mcp without a valid S2S header', async () => {

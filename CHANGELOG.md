@@ -17,6 +17,13 @@ Released versions are appended by semantic-release from Conventional Commits.
 - `limit`/`offset` pagination passed through unchanged (`count`, `next`, `previous`); no automatic paging. `limit` defaults to 50 and is capped at 100.
 - Vendor errors surface as tool errors with HTTP status, OAuth error code, message, and request id when present; `invalid_grant` and `invalid_client` are named; 429 includes `Retry-After`.
 
+### Fixed
+
+- JWT redaction is now a single linear pass instead of a regex that was quadratic on runs of `-eyJ` (64K characters took 1.2 s; 4M characters now take about 9 ms). A JWT glued onto the text or token before it, including another JWT, is now fully redacted.
+- Truncating an oversized list redacts each item once instead of re-redacting the whole page at every step of the search.
+- When the first list item alone exceeds the response cap, the response now holds a clearly marked text cut of that item (`first_item_truncated`) with `count`/`next`/`previous` kept, instead of an empty page.
+- The HTTP transport answers 400 to an unparseable request target (for example `//h:99999/`) instead of throwing an unhandled rejection and leaving the request hanging.
+
 ### Security
 
 - Fixed upstream hosts per region; no base-URL setting, header, or field exists. Built URLs are checked to stay on that origin and path.

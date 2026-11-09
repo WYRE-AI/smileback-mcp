@@ -1,0 +1,17 @@
+name: a path-traversal ID is rejected before any upstream call
+server:
+  command: node
+  args: [dist/index.js]
+  env:
+    SMILEBACK_CLIENT_ID: eval-client-id
+    SMILEBACK_CLIENT_SECRET: eval-client-secret-not-real-0000
+    SMILEBACK_USERNAME: eval@example.com
+    SMILEBACK_PASSWORD: eval-password-not-real-0000
+assert:
+  tool: smileback_reviews_get
+  args:
+    review_id: "../csat-contacts"
+  expect:
+    is_error: true
+    contains: ["review_id"]
+timeout: 30s

@@ -122,4 +122,4 @@ Tests mock `fetch`; nothing calls a SmileBack host. `npm run smoke` starts the b
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE)

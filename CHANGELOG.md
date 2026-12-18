@@ -26,6 +26,8 @@ Released versions are appended by semantic-release from Conventional Commits.
 
 ### Security
 
+
+- Bump vite to 7.3.8 (via lockfile refresh) to fix CVE-2026-140097 / GHSA-p4f5-76q4-ffq7 in the dev server (WYREAI-2194).
 - Fixed upstream hosts per region; no base-URL setting, header, or field exists. Built URLs are checked to stay on that origin and path.
 - Path IDs are validated (no empty, `.`, `..`, `/`, `\`, encoded separators, or control characters) and percent-encoded.
 - Redirects are never followed (`redirect: "manual"`; any 3xx is an error), including from the token endpoint.
